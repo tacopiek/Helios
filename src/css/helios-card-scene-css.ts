@@ -24,7 +24,7 @@ export const heliosCardStyles = css`
         /*  Container-query host so the kiosk breakpoint reacts to the card's own width, not the viewport
             (which would mis-fire with several cards side by side). See issue #33. */
         container-type: inline-size;
-        container-name: helios-card;
+        container-name: helios-card-fork;
         /*  border-radius stays because overflow:hidden clips the full-bleed map to it. */
         border-radius: var(--ha-card-border-radius, 12px);
         font-family: var(--ha-font-family-body, 'Roboto', sans-serif);

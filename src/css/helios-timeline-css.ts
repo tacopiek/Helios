@@ -595,7 +595,7 @@ export const heliosTimelineStyles = css`
         day-strip and W/m² readout stay legible from across the room. On-map geometry is scaled separately
         by the engine. Keyed on the container query so it flips on the card's own width, not the
         viewport's. */
-    @container helios-card (min-width: 900px)
+    @container helios-card-fork (min-width: 900px)
     {
         .tb-day-strip-date
         {

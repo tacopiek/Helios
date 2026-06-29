@@ -69,7 +69,7 @@ function renderMarkdownLinks(text: string): unknown[]
 
 
 // Visual editor exposing every config option through native HA form controls.
-@customElement('helios-card-editor')
+@customElement('helios-card-fork-editor')
 export class HeliosCardEditor extends LitElement
 {
     @property({ attribute: false }) public hass?: any;

@@ -116,7 +116,7 @@ const _cacheIdRegistry = new Map<string, HeliosCard[]>();
 //Main card
 
 
-@customElement('helios-card')
+@customElement('helios-card-fork')
 export class HeliosCard extends LitElement
 {
     //Depth-modulation bounds for the solar overlay: each pair is the FAR (back of the loop) and NEAR
@@ -611,7 +611,7 @@ export class HeliosCard extends LitElement
 
     static getConfigElement(): HTMLElement
     {
-        return document.createElement('helios-card-editor');
+        return document.createElement('helios-card-fork-editor');
     }
 
     //HA <hui-card-picker> signature: (hass, entities, entitiesFallback). Two cases:
