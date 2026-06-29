@@ -70,6 +70,7 @@ import
     type SunScene,
     type LabelLayout
 } from './card/hud';
+import { getSunPosition, computeSolarNoon } from './engine/sun';
 import { nudgeToHomePill } from './card/hud-geometry';
 import { detectLegacyEntityKeys, legacyEntityKeysMessage } from './card/legacy-config';
 import
@@ -261,6 +262,9 @@ export class HeliosCard extends LitElement
     //Hover state on the home hitbox. Drives a sun-coloured glow halo so the focal building reads as
     //interactive before clicking.
     @state() _homeHover = false;
+    //Toggle for the sun info panel (altitude, azimuth, sunrise, sunset, solar noon). Opened by clicking
+    //the sun disc in scene mode; closed by clicking the disc again or a dedicated close button.
+    @state() private _sunInfoOpen = false;
     //Hover position on the timeline chart cards, as a percent of the visible range. Null when the pointer
     //is outside; drives the hover guide line, per-curve dots and the tooltip chip.
     @state() _chartHoverPct: number | null = null;
@@ -2221,6 +2225,22 @@ export class HeliosCard extends LitElement
                     </svg>
                 ` : nothing}
 
+                <!--  Transparent hitbox over the sun disc (pointer-events:auto so it intercepts clicks that
+                      the pointer-events:none solar SVG would otherwise pass through). Toggles the sun info
+                      panel. z-index 14 lands above the disc (12) and the W/m² label (13).  -->
+                ${showSun ? html`
+                    <div
+                        class="sun-hitbox"
+                        style="left:${sunScene!.sun.x}px; top:${sunScene!.sun.y}px"
+                        @click=${this._onSunClick}
+                        title="Sun information"
+                    ></div>
+                    ${(() => {
+                        const coords = getHomeCoords(this.config, this.hass);
+                        return coords ? this._renderSunInfoPanel(sunScene!, coords, sunColor) : nothing;
+                    })()}
+                ` : nothing}
+
                 <!--  W/m² label, pinned above the sun disc (matched pair with the cloud-cover label). Lands
                       after the front-pass arc so the readout sits on top of the sun glyph too.  -->
                 ${showSunLabel ? html`
@@ -2328,6 +2348,71 @@ export class HeliosCard extends LitElement
     {
         this._homeHover = false;
     };
+
+    //Toggle the sun info panel open/closed. Wired to the transparent sun hitbox div in scene mode.
+    private _onSunClick = (e: Event): void =>
+    {
+        e.stopPropagation();
+        this._sunInfoOpen = !this._sunInfoOpen;
+    };
+
+    //Render the floating info panel that appears above the sun disc when _sunInfoOpen is true.
+    private _renderSunInfoPanel(
+        sunScene: import('./card/hud').SunScene,
+        coords:   { lat: number; lon: number },
+        sunColor: string
+    ): TemplateResult | typeof nothing
+    {
+        if (!this._sunInfoOpen)
+        {
+            return nothing;
+        }
+        const t = this._selectedTime ?? this._now;
+        const { altitude, azimuth } = getSunPosition(t, coords.lat, coords.lon);
+        const noon = computeSolarNoon(t, coords.lon);
+
+        const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+        const compassDir = dirs[Math.round(azimuth / 45) % 8];
+
+        const altSign = altitude >= 0 ? '+' : '';
+        const x = sunScene.sun.x;
+        const y = sunScene.sun.y;
+
+        return html`
+            <div class="sun-info-panel" style="left:${x}px; top:${y}px; --sun-color:${sunColor}">
+                <div class="sun-info-header">
+                    <ha-icon icon="mdi:white-balance-sunny"></ha-icon>
+                    <span>Sun</span>
+                    <button class="sun-info-close" @click=${this._onSunClick}>&#x2715;</button>
+                </div>
+                <div class="sun-info-row">
+                    <ha-icon icon="mdi:angle-acute"></ha-icon>
+                    <span class="sun-info-label">Altitude</span>
+                    <span class="sun-info-val">${altSign}${altitude.toFixed(1)}°</span>
+                </div>
+                <div class="sun-info-row">
+                    <ha-icon icon="mdi:compass-outline"></ha-icon>
+                    <span class="sun-info-label">Azimuth</span>
+                    <span class="sun-info-val">${azimuth.toFixed(1)}° ${compassDir}</span>
+                </div>
+                <div class="sun-info-row">
+                    <ha-icon icon="mdi:weather-sunset-up"></ha-icon>
+                    <span class="sun-info-label">Sunrise</span>
+                    <span class="sun-info-val">${sunScene.sunrise ? formatHaTime(this.hass, sunScene.sunrise.time) : '—'}</span>
+                </div>
+                <div class="sun-info-row">
+                    <ha-icon icon="mdi:weather-sunset-down"></ha-icon>
+                    <span class="sun-info-label">Sunset</span>
+                    <span class="sun-info-val">${sunScene.sunset ? formatHaTime(this.hass, sunScene.sunset.time) : '—'}</span>
+                </div>
+                <div class="sun-info-row">
+                    <ha-icon icon="mdi:sun-clock-outline"></ha-icon>
+                    <span class="sun-info-label">Solar noon</span>
+                    <span class="sun-info-val">${formatHaTime(this.hass, noon)}</span>
+                </div>
+            </div>
+        `;
+    }
 
     //Unified store refresh: short-circuits when the host store matches the current data version (hash
     //compare), else rebuilds and assigns the @state. Setting it during updated() schedules one follow-up

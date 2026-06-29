@@ -606,6 +606,110 @@ export const heliosCardStyles = css`
     }
 
 
+    /*  Transparent circular hitbox centred on the sun disc. Lives above the disc (z 14) and the W/m²
+        label (z 13) so it intercepts clicks that would otherwise pass through the pointer-events:none
+        solar SVG. The 48×48 px size is a comfortable touch target for the ~12–22 px disc radius. */
+    .sun-hitbox
+    {
+        position:      absolute;
+        width:         48px;
+        height:        48px;
+        transform:     translate(-50%, -50%);
+        border-radius: 50%;
+        z-index:       14;
+        pointer-events: auto;
+        cursor:        pointer;
+        background:    transparent;
+    }
+
+    /*  Floating info panel that appears above the sun disc when _sunInfoOpen is true. Positioned at the
+        sun's screen-space centre and shifted up+right so it doesn't cover the disc. A coloured border
+        (--sun-color) ties it visually to the arc; layout mirrors the clock-tip pattern. */
+    .sun-info-panel
+    {
+        position:      absolute;
+        transform:     translate(16px, calc(-100% - 12px));
+        z-index:       20;
+        background:    var(--ha-card-background, var(--card-background-color, #fff));
+        border:        1px solid var(--sun-color, #ffc107);
+        border-radius: 10px;
+        padding:       8px 10px;
+        pointer-events: auto;
+        box-shadow:    0 2px 8px rgba(0, 0, 0, 0.2);
+        min-width:     160px;
+        font-size:     12px;
+        color:         var(--primary-text-color, #212121);
+    }
+
+    .sun-info-header
+    {
+        display:        flex;
+        align-items:    center;
+        gap:            5px;
+        font-weight:    600;
+        margin-bottom:  6px;
+        color:          var(--sun-color, #ffc107);
+        border-bottom:  1px solid color-mix(in srgb, var(--sun-color, #ffc107) 30%, transparent);
+        padding-bottom: 5px;
+    }
+
+    .sun-info-header ha-icon
+    {
+        --mdc-icon-size: 15px;
+        color: var(--sun-color, #ffc107);
+    }
+
+    .sun-info-header span
+    {
+        flex: 1;
+        color: var(--primary-text-color, #212121);
+    }
+
+    .sun-info-close
+    {
+        background:  transparent;
+        border:      none;
+        cursor:      pointer;
+        padding:     0;
+        color:       var(--secondary-text-color, #757575);
+        font-size:   14px;
+        line-height: 1;
+    }
+
+    .sun-info-row
+    {
+        display:      flex;
+        align-items:  center;
+        gap:          5px;
+        padding:      3px 0;
+    }
+
+    .sun-info-row ha-icon
+    {
+        --mdc-icon-size: 14px;
+        color:       var(--secondary-text-color, #757575);
+        flex-shrink: 0;
+    }
+
+    .sun-info-label
+    {
+        flex:     1;
+        color:    var(--secondary-text-color, #757575);
+    }
+
+    .sun-info-val
+    {
+        font-variant-numeric: tabular-nums;
+        font-weight:          500;
+    }
+
+    /*  Dark theme: flip the panel background to near-black so it reads against the dark card. */
+    ha-card.theme-dark .sun-info-panel
+    {
+        background: color-mix(in srgb, var(--ha-card-background, #1c1c1e) 95%, #fff);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
     /*  ============================================================
         Dark theme, opt-in via \`card-theme: dark\`. Affects only the chrome
         (chips, charts, cursors, labels, leaders, tooltips); the basemap

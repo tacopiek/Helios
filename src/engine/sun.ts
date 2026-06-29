@@ -47,6 +47,21 @@ export function getSunPosition(date: Date, lat: number, lon: number):
 }
 
 
+//UTC time of solar noon for the given calendar day and longitude. Solar noon is when the hour angle is zero:
+//  H + lon/15 + eot/60 - 12 = 0  =>  H = 12 - lon/15 - eot/60
+//Uses the same equation-of-time model as getSunPosition so the returned time is consistent with arc timing.
+export function computeSolarNoon(date: Date, lon: number): Date
+{
+    const D   = Math.PI / 180;
+    const doy = Math.floor((date.getTime() - Date.UTC(date.getUTCFullYear(), 0, 0)) / 86_400_000);
+    const B   = D * (360 / 365) * (doy - 81);
+    const eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+    const noonUtcH = ((12 - lon / 15 - eot / 60) % 24 + 24) % 24;
+    const dayStart = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+    return new Date(dayStart.getTime() + noonUtcH * 3_600_000);
+}
+
+
 //PV power estimate, 0..100% of STC (1000 W/m²). Pipeline:
 //  1. Sun altitude (0 below horizon).
 //  2. Haurwitz (1945) clear-sky GHI: 1098·cos(z)·exp(-0.059/cos(z)) W/m², includes diffuse (vs direct-only Meinel which
